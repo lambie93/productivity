@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Oswald', sans-serif;
+            background-color: #ffe8f2;
+        }
+        nav {
+            margin-bottom: 30px;
+        }
+        .container {
+            background-color: #b4c7e0;
+            border: none;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            width: 600px;
+        }
+        h1 {
+            color: #7683c7;
+            font-size: 48px;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .calendar-header button {
+            padding: 8px 15px;
+            font-family: 'Oswald', sans-serif;
+            color: #7683c7;
+            background-color: #ffecbf;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        .calendar-header button:hover {
+            background-color: #f0f0f0;
+        }
+        .month-year {
+            font-size: 24px;
+            color: #7683c7;
+            font-weight: bold;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .day-header {
+            font-weight: bold;
+            color: #7683c7;
+            padding: 10px;
+            text-align: center;
+        }
+        .day {
+            padding: 15px;
+            background-color: #ffecbf;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: #7683c7;
+            font-family: 'Oswald', sans-serif;
+            font-size: 16px;
+        }
+        .day:hover {
+            background-color: #f0f0f0;
+        }
+        .day.other-month {
+            background-color: #e0d0c8;
+            cursor: default;
+        }
+        .day.other-month:hover {
+            background-color: #e0d0c8;
+        }
+        .day.has-event {
+            background-color: #ffd700;
+            font-weight: bold;
+        }
+        .event-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #7683c7;
+        }
+        .event-section h2 {
+            color: #7683c7;
+            font-size: 20px;
+            margin: 10px 0;
+        }
+        .event-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        input[type="text"] {
+            padding: 8px;
+            font-family: 'Oswald', sans-serif;
+            background-color: #ffecbf;
+            border: none;
+            color: #7683c7;
+            border-radius: 5px;
+            width: 200px;
+        }
+        .add-event-btn {
+            padding: 8px 15px;
+            font-family: 'Oswald', sans-serif;
+            color: #7683c7;
+            background-color: #ffecbf;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        .add-event-btn:hover {
+            background-color: #f0f0f0;
+        }
+        .events-list {
+            text-align: left;
+            color: #7683c7;
+        }
+        .events-list li {
+            margin: 8px 0;
+            list-style: none;
+        }
+        .delete-event {
+            margin-left: 10px;
+            cursor: pointer;
+            color: #b4c7e0;
+            font-weight: bold;
+        }
+        .delete-event:hover {
+            color: #7683c7;
+        }
+        .selected-date {
+            font-size: 18px;
+            color: #7683c7;
+            margin-bottom: 15px;
+        }
+        .star {
+            position: fixed;
+            font-size: 30px;
+            color: #ffd700;
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><a href="index.html">Timer</a></li>
+            <li><a href="calendar.html">Calendar</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1>Calendar</h1>
+        
+        <div class="calendar-header">
+            <button onclick="previousMonth()">← Previous</button>
+            <div class="month-year" id="monthYear"></div>
+            <button onclick="nextMonth()">Next →</button>
+        </div>
+
+        <div class="calendar-grid" id="calendar"></div>
+
+        <div class="event-section">
+            <div class="selected-date" id="selectedDate">Select a date to add events</div>
+            <div class="event-input-group">
+                <input type="text" id="eventInput" placeholder="Event name">
+                <button class="add-event-btn" onclick="addEvent()">Add Event</button>
+            </div>
+            <ul class="events-list" id="eventsList"></ul>
+        </div>
+    </div>
+
+    <script>
+        let currentDate = new Date();
+        let selectedDate = null;
+        let events = JSON.parse(localStorage.getItem('calendarEvents')) || {};
+
+        function generateCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            // Update header
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                              'July', 'August', 'September', 'October', 'November', 'December'];
+            document.getElementById('monthYear').textContent = `${monthNames[month]} ${year}`;
+            
+            // Create calendar grid
+            const calendar = document.getElementById('calendar');
+            calendar.innerHTML = '';
+            
+            // Day headers
+            const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dayHeaders.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'day-header';
+                header.textContent = day;
+                calendar.appendChild(header);
+            });
+            
+            // Get first day of month and number of days
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+            
+            // Previous month days
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const day = document.createElement('button');
+                day.className = 'day other-month';
+                day.textContent = daysInPrevMonth - i;
+                calendar.appendChild(day);
+            }
+            
+            // Current month days
+            for (let i = 1; i <= daysInMonth; i++) {
+                const day = document.createElement('button');
+                const dateKey = `${year}-${month}-${i}`;
+                day.className = 'day';
+                if (events[dateKey] && events[dateKey].length > 0) {
+                    day.classList.add('has-event');
+                }
+                day.textContent = i;
+                day.onclick = () => selectDate(year, month, i);
+                calendar.appendChild(day);
+            }
+            
+            // Next month days
+            const totalCells = calendar.children.length - 7; // Subtract day headers
+            const remainingCells = 42 - totalCells; // 6 rows * 7 days
+            for (let i = 1; i <= remainingCells; i++) {
+                const day = document.createElement('button');
+                day.className = 'day other-month';
+                day.textContent = i;
+                calendar.appendChild(day);
+            }
+        }
+
+        function selectDate(year, month, day) {
+            selectedDate = new Date(year, month, day);
+            updateSelectedDateDisplay();
+            displayEvents();
+        }
+
+        function updateSelectedDateDisplay() {
+            if (!selectedDate) {
+                document.getElementById('selectedDate').textContent = 'Select a date to add events';
+                return;
+            }
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                              'July', 'August', 'September', 'October', 'November', 'December'];
+            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const dateStr = `${dayNames[selectedDate.getDay()]}, ${monthNames[selectedDate.getMonth()]} ${selectedDate.getDate()}, ${selectedDate.getFullYear()}`;
+            document.getElementById('selectedDate').textContent = dateStr;
+        }
+
+        function getDateKey(date) {
+            return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+        }
+
+        function addEvent() {
+            if (!selectedDate) {
+                alert('Please select a date first');
+                return;
+            }
+            const eventInput = document.getElementById('eventInput');
+            const eventName = eventInput.value.trim();
+            if (!eventName) {
+                alert('Please enter an event name');
+                return;
+            }
+            
+            const dateKey = getDateKey(selectedDate);
+            if (!events[dateKey]) {
+                events[dateKey] = [];
+            }
+            events[dateKey].push(eventName);
+            localStorage.setItem('calendarEvents', JSON.stringify(events));
+            
+            eventInput.value = '';
+            displayEvents();
+            generateCalendar();
+        }
+
+        function displayEvents() {
+            const eventsList = document.getElementById('eventsList');
+            eventsList.innerHTML = '';
+            
+            if (!selectedDate) {
+                return;
+            }
+            
+            const dateKey = getDateKey(selectedDate);
+            const dayEvents = events[dateKey] || [];
+            
+            if (dayEvents.length === 0) {
+                eventsList.innerHTML = '<li style="color: #7683c7;">No events for this day</li>';
+                return;
+            }
+            
+            dayEvents.forEach((event, index) => {
+                const li = document.createElement('li');
+                li.innerHTML = `• ${event} <span class="delete-event" onclick="deleteEvent('${dateKey}', ${index})">✕</span>`;
+                eventsList.appendChild(li);
+            });
+        }
+
+        function deleteEvent(dateKey, index) {
+            events[dateKey].splice(index, 1);
+            if (events[dateKey].length === 0) {
+                delete events[dateKey];
+            }
+            localStorage.setItem('calendarEvents', JSON.stringify(events));
+            displayEvents();
+            generateCalendar();
+        }
+
+        function previousMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            generateCalendar();
+        }
+
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            generateCalendar();
+        }
+
+        function createStars() {
+            const starCount = 20;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = '★';
+                
+                let left, top;
+                let validPosition = false;
+                
+                while (!validPosition) {
+                    left = Math.random() * 100;
+                    top = Math.random() * 100;
+                    
+                    if (left < 30 || left > 70 || top < 25 || top > 75) {
+                        validPosition = true;
+                    }
+                }
+                
+                star.style.left = left + '%';
+                star.style.top = top + '%';
+                document.body.appendChild(star);
+            }
+        }
+
+        generateCalendar();
+        createStars();
+    </script>
+</body>
+</html>

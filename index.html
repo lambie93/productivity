@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>laurengracebroadbent</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Oswald', sans-serif;
+            background-color: #ffe8f2;
+        }
+        nav {
+            margin-bottom: 30px;
+        }
+        .box {
+            background-color: #b4c7e0;
+            border: none;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            width: 500px;
+        }
+        h1 {
+            color: #7683c7;
+            font-size: 48px;
+            margin-top: 0;
+        }
+        label {
+            display: block;
+            color: #7683c7;
+            margin: 10px 0;
+        }
+        input {
+            padding: 5px;
+            margin-left: 10px;
+            font-family: 'Oswald', sans-serif;
+            background-color: #ffecbf;
+            border: none;
+            color: #7683c7;
+            border-radius: 5px;
+        }
+        #timer {
+            font-size: 60px;
+            font-weight: bold;
+            color: #7683c7;
+            margin: 20px 0;
+        }
+        #status {
+            font-size: 24px;
+            color: #7683c7;
+            margin: 15px 0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 8px;
+            font-family: 'Oswald', sans-serif;
+            color: #7683c7;
+            background-color: #ffecbf;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #f0f0f0;
+        }
+        .star {
+            position: fixed;
+            font-size: 30px;
+            color: #ffd700;
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="calendar.html">Calendar</a></li>
+        </ul>
+    </nav>
+    
+    <div class="box">
+        <h1>Pomodoro Timer</h1>
+        
+        <label>Study Time (min): <input type="number" id="studyTime" value="0" min="0"></label>
+        <label>Break Time (min): <input type="number" id="breakTime" value="0" min="0"></label>
+        <label>Number of Cycles: <input type="number" id="numCycles" value="0" min="0"></label>
+        
+        <div id="status">Ready</div>
+        <div id="timer">00:00</div>
+        <div id="cycles" style="font-size: 18px; color: #7683c7; margin: 10px 0;">Cycle: 0/4</div>
+        
+        <button onclick="start()">Start</button>
+        <button onclick="pause()">Pause</button>
+        <button onclick="reset()">Reset</button>
+        <button onclick="skip()">Skip</button>
+    </div>
+
+    <script>
+        let timerId = null;
+        let timeLeft = 0;
+        let isStudy = true;
+        let isRunning = false;
+        let currentCycle = 0;
+
+        function playSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.frequency.value = 800;
+            gain.gain.setValueAtTime(0.3, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + 0.5);
+        }
+
+        function updateDisplay() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            document.getElementById('timer').textContent = 
+                String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            document.getElementById('status').textContent = isStudy ? 'Study' : 'Break';
+            const numCycles = parseInt(document.getElementById('numCycles').value);
+            document.getElementById('cycles').textContent = `Cycle: ${currentCycle}/${numCycles}`;
+        }
+
+        function tick() {
+            if (timeLeft > 0) {
+                timeLeft--;
+                updateDisplay();
+            } else {
+                playSound();
+                const numCycles = parseInt(document.getElementById('numCycles').value);
+                isStudy = !isStudy;
+                if (isStudy) {
+                    timeLeft = parseInt(document.getElementById('studyTime').value) * 60;
+                } else {
+                    currentCycle++;
+                    if (currentCycle >= numCycles) {
+                        pause();
+                        updateDisplay();
+                        return;
+                    }
+                    timeLeft = parseInt(document.getElementById('breakTime').value) * 60;
+                }
+                updateDisplay();
+            }
+        }
+
+        function start() {
+            if (isRunning) return;
+            if (timeLeft === 0) {
+                isStudy = true;
+                timeLeft = parseInt(document.getElementById('studyTime').value) * 60;
+            }
+            isRunning = true;
+            timerId = setInterval(tick, 1000);
+        }
+
+        function pause() {
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+                isRunning = false;
+            }
+        }
+
+        function reset() {
+            pause();
+            timeLeft = 0;
+            isStudy = true;
+            currentCycle = 0;
+            updateDisplay();
+        }
+
+        function skip() {
+            timeLeft = 0;
+            tick();
+        }
+
+        updateDisplay();
+
+        function createStars() {
+            const starCount = 20;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = '★';
+                
+                let left, top;
+                let validPosition = false;
+                
+                // Keep generating positions until one is outside the box area
+                while (!validPosition) {
+                    left = Math.random() * 100;
+                    top = Math.random() * 100;
+                    
+                    // Exclude roughly the center area where the box is (32.5% to 67.5% horizontally, 35% to 65% vertically)
+                    if (left < 32.5 || left > 67.5 || top < 35 || top > 65) {
+                        validPosition = true;
+                    }
+                }
+                
+                star.style.left = left + '%';
+                star.style.top = top + '%';
+                document.body.appendChild(star);
+            }
+        }
+
+        createStars();
+    </script>
+</body>
+</html>
